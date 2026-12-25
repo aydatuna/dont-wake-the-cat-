@@ -9,3 +9,11 @@ Play: https://aydatuna.github.io/dont-wake-the-cat-/
 - `test/oda-kontrol.js`: checks that every spot and toy can be reached
 - `test/surucu.js`: simulated drivers of different speeds play every room (used to set each room's nap length)
 - `?oda=28` at the end of the link opens a room directly
+
+## Exploration version (trial)
+Play: https://aydatuna.github.io/dont-wake-the-cat-/deneme/
+
+The same 50 rooms joined into houses of ten: the camera follows the robot, unvisited rooms stay dark and doors open when a room is clean.
+- `src/kesif.html`: this version's source, built into `docs/deneme/index.html` (`src/yazi.css` is the embedded Baloo 2 font, SIL OFL)
+- `test/kapilar.js`: drives through all 45 doors
+- `test/simge.js`: draws the icon and share image with the game's own art

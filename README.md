@@ -15,7 +15,5 @@ Play: https://aydatuna.github.io/dont-wake-the-cat-/deneme/
 
 The same 50 rooms joined into houses of ten: the camera follows the robot, unvisited rooms stay dark and doors open when a room is clean.
 - `src/kesif.html`: this version's source, built into `docs/deneme/index.html` (`src/yazi.css` is the embedded Baloo 2 font, SIL OFL)
-- `src/buyuk.js`: the 11 double-width rooms, placed by hand; `src/sureler.js`: nap length of every room
-- `test/surucu-kesif.js`: simulated driver that must clean every speck; `test/genis.js`: pictures of the wide rooms
 - `test/kapilar.js`: drives through all 45 doors
 - `test/simge.js`: draws the icon and share image with the game's own art

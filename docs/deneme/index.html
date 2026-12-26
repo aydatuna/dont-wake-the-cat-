@@ -322,9 +322,16 @@ function brush(a,b,c,d){const R=rob.R+BR;dx2.globalCompositeOperation='destinati
  return n}
 
 /* ---------- Giriş: parmağın nerede olduğu değil, ne kadar kaydığı önemli ---------- */
-let pid=null,lx,ly;const GAIN=1.6;
-cv.addEventListener('pointerdown',e=>{e.preventDefault();$('ad').classList.remove('on');audio();if(pid!==null)return;if(state==='fail'){if(st>.7)reset();else return}pid=e.pointerId;lx=e.clientX;ly=e.clientY;try{cv.setPointerCapture(pid)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid||state==='fail'||state==='win'&&!cikis)return;tgt.x+=(e.clientX-lx)/S*GAIN;tgt.y+=(e.clientY-ly)/S*GAIN;lx=e.clientX;ly=e.clientY;if(!started){started=true;$('tip').style.opacity=0}});
+let pid=null,lx,ly,tutX=0,tutY=0,yolP=0,yX=0,yY=0,serbest=0,kamYol=0;
+// Parmak kilidi: dokunduğun andaki parmak-robot mesafesi ekranda hep aynı kalır. Bir engel arayı açarsa robot yumuşakça yerine döner.
+// Kapıdan geçerken kamera öbür odaya kaydığı için kilit gevşer, kamera durunca yeniden tutar.
+function kilit(dt){const z=S*kam.z,R=rob.R,acik=giriyor||state==='win';
+ if(acik)serbest=.9;else if((serbest-=dt)>0&&kamYol<5)serbest=0;
+ if(serbest>0){tgt.x+=yX*1.4/z;tgt.y+=yY*1.4/z;yX=yY=yolP=0;tutX=(tgt.x-kam.x)*z-lx;tutY=(tgt.y-kam.y)*z-ly;return}yX=yY=0;
+ let X=kam.x+(lx+tutX)/z,Y=kam.y+(ly+tutY)/z;if(!acik){X=clamp(X,ROOM[0]+R,ROOM[0]+ROOM[2]-R);Y=clamp(Y,ROOM[1]+R,ROOM[1]+ROOM[3]-R)}
+ const ex=X-tgt.x,ey=Y-tgt.y,d=Math.hypot(ex,ey),m=Math.min(d,Math.max(yolP/z*1.3,380*dt));yolP=0;if(d>.01){tgt.x+=ex/d*m;tgt.y+=ey/d*m}}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();$('ad').classList.remove('on');audio();if(pid!==null)return;if(state==='fail'){if(st>.7)reset();else return}pid=e.pointerId;lx=e.clientX;ly=e.clientY;tutX=(rob.x-kam.x)*S*kam.z-lx;tutY=(rob.y-kam.y)*S*kam.z-ly;yolP=yX=yY=0;try{cv.setPointerCapture(pid)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid||state==='fail'||state==='win'&&!cikis)return;yolP+=Math.hypot(e.clientX-lx,e.clientY-ly);yX+=e.clientX-lx;yY+=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(!started){started=true;$('tip').style.opacity=0}});
 const up=e=>{if(e.pointerId===pid)pid=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 for(const n of['touchmove','gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pid=null});
@@ -397,24 +404,24 @@ function balonAdim(dt,nvx,nvy){for(const b of balon){b.q*=Math.exp(-dt*9);b.vx+=
 const prog=()=>(reach-left)/reach*.6+(1-items.length/totalI)*.4;let totalI=1;
 // Kapıdan sıradaki odaya: parmak kalkmadan, hız ve kamera korunarak
 function gec(){const k=KAPI[L].delta,v=[rob.vx,rob.vy],t={x:tgt.x-k[0],y:tgt.y-k[1]},c=cat;kam.x-=k[0];kam.y-=k[1];load(L+1,[rob.x-k[0],rob.y-k[1]]);rob.vx=v[0];rob.vy=v[1];tgt=t;cat=c;[0,5,9].forEach((n,i)=>tone(440*2**(n/12),.1,.35,'sine',0,i*.07))}
-function kamera(dt,hemen){let hx=rob.x+clamp(rob.vx*.1,-46,46),hy=rob.y+clamp(rob.vy*.1,-46,46),hz=1;const m=30,ust=78/(S||1);
+function kamera(dt,hemen){let hx,hy,hz=1,a0=ROOM[0]+28,a1=ROOM[0]+ROOM[2]-28,b0=ROOM[1]+28,b1=ROOM[1]+ROOM[3]-28;const m=30,ust=78/(S||1);
  let x0=ROOM[0]-m,x1=ROOM[0]+ROOM[2]+m,y0=ROOM[1]-m-ust,y1=ROOM[1]+ROOM[3]+m+14;const g=state==='win'&&st>.35?cikis:giriyor?giris:null;
- if(g){const f=g.f+g.sg*120;if(g.yat){x0=Math.min(x0,f);x1=Math.max(x1,f)}else{y0=Math.min(y0,f-ust);y1=Math.max(y1,f)}}
- hx=x1-x0<VW?(x0+x1)/2:clamp(hx,x0+VW/2,x1-VW/2);hy=y1-y0<VH?(y0+y1)/2:clamp(hy,y0+VH/2,y1-VH/2);
+ if(g){const f=g.f+g.sg*120;if(g.yat){x0=Math.min(x0,f);x1=Math.max(x1,f);a0=Math.min(a0,g.f);a1=Math.max(a1,g.f)}else{y0=Math.min(y0,f-ust);y1=Math.max(y1,f);b0=Math.min(b0,g.f);b1=Math.max(b1,g.f)}}
+ hx=x1-x0<VW?(x0+x1)/2:x0+VW/2+(x1-x0-VW)*clamp((rob.x-a0)/(a1-a0),0,1);hy=y1-y0<VH?(y0+y1)/2:y0+VH/2+(y1-y0-VH)*clamp((rob.y-b0)/(b1-b0),0,1);
  if(state==='win'&&!cikis){const o=yer(L),kart=262/S,bos=VH-ust-kart,k=Math.min(VW/(PX*3+40),bos/(PY*4+60));if(st>1.5){hz=k;hx=PX*1.5-o[0]-2;hy=PY*2-o[1]+(kart-ust+20)/2/k}else{hz=1.45;hx=rob.x;hy=rob.y+30}}
- const q=hemen?1:1-Math.exp(-dt*(hz<1?2.6:state==='win'&&!cikis?4:7));kam.x+=(hx-kam.x)*q;kam.y+=(hy-kam.y)*q;kam.z+=(hz-kam.z)*q}
+ kamYol=Math.hypot(hx-kam.x,hy-kam.y);const q=hemen?1:1-Math.exp(-dt*(hz<1?2.6:state==='win'&&!cikis?4:g?6:12));kam.x+=(hx-kam.x)*q;kam.y+=(hy-kam.y)*q;kam.z+=(hz-kam.z)*q}
 function update(dt){
  isik+=dt;mola-=dt;if(mut>0)mut=cikis||state!=='win'?mut-dt:Math.max(.6,mut-dt);if(bantT>0&&(bantT-=dt)<=0)$('bant').classList.remove('on');if(ipT>0&&(ipT-=dt)<=0)$('tip').style.opacity=0;
  time+=dt;st+=dt;shake*=Math.exp(-dt*14);bumpT-=dt;flash=Math.max(0,flash-dt*2);
  const px=rob.x,py=rob.y;
  const surer=state==='play'||state==='win'&&!!cikis;
- if(surer){
-  const ex=tgt.x-rob.x,ey=tgt.y-rob.y,f=1-Math.exp(-dt*42);let mx=ex*f,my=ey*f;const m=Math.hypot(mx,my),cap=2400*dt;if(m>cap){mx*=cap/m;my*=cap/m}
+ if(surer){if(pid!==null&&started)kilit(dt);
+  const ex=tgt.x-rob.x,ey=tgt.y-rob.y,f=1-Math.exp(-dt*60);let mx=ex*f,my=ey*f;const m=Math.hypot(mx,my),cap=2400*dt;if(m>cap){mx*=cap/m;my*=cap/m}
   const M=Math.min(m,cap),n=Math.max(1,Math.ceil(M/4)),sp=M/dt;let hit=null;
   for(let i=0;i<n;i++){const a=rob.x,b=rob.y;rob.x+=mx/n;rob.y+=my/n;const c=push(rob,rob.R,1);if(c)hit=c;brush(a,b,rob.x,rob.y)}
   if(hit){const vn=M>0?-(mx*hit[0]+my*hit[1])/M*sp:0,q={x:tgt.x,y:tgt.y};push(q,rob.R,1);
    const g=(tgt.x-rob.x)*hit[0]+(tgt.y-rob.y)*hit[1];if(g<0){tgt.x-=g*hit[0];tgt.y-=g*hit[1]}   // duvara dayanınca hedef birikmesin
-   if(vn>620&&bumpT<=0&&state==='play'&&!giriyor){bumpT=.45;const w=clamp((vn-620)/3400+.12,.12,.3);thud(w*2);shake=4+w*12;titre(25);scare(w);for(let i=0;i<7;i++)parts.push({x:rob.x-hit[0]*rob.R,y:rob.y-hit[1]*rob.R,vx:(Math.random()-.5)*200+hit[0]*60,vy:(Math.random()-.5)*200+hit[1]*60,l:.4,m:.4,k:'yildiz',r:3,c:'#ffd23f'})}}
+   if(vn>460&&bumpT<=0&&state==='play'&&!giriyor){bumpT=.45;const w=clamp((vn-460)/2700+.12,.12,.3);thud(w*2);shake=4+w*12;titre(25);scare(w);for(let i=0;i<7;i++)parts.push({x:rob.x-hit[0]*rob.R,y:rob.y-hit[1]*rob.R,vx:(Math.random()-.5)*200+hit[0]*60,vy:(Math.random()-.5)*200+hit[1]*60,l:.4,m:.4,k:'yildiz',r:3,c:'#ffd23f'})}}
  }
  if(giriyor&&((giris.yat?rob.x:rob.y)-giris.e)*giris.sg+rob.R<-3){giriyor=false;thud(.25)}
  if(state==='win'&&cikis&&((cikis.yat?rob.x:rob.y)-cikis.e)*cikis.sg>(cikis.f-cikis.e)*cikis.sg*.5){gec();return}
@@ -677,7 +684,7 @@ addEventListener('resize',size);size();{let i=0;try{i=clamp(+localStorage.kesifO
 // Sabit küçük adımlar: yavaş telefonda da süre ve çarpma aynı işler
 let last=0;function loop(t){let g=clamp((t-last)/1000,.001,.07);last=t;if(!window.__stop&&!$('grid').classList.contains('on')){const n=Math.ceil(g/.0175);for(let i=0;i<n;i++)update(g/n)}draw();requestAnimationFrame(loop)}
 (document.fonts&&document.fonts.load?document.fonts.load('800 20px "Baloo 2"').catch(()=>{}):Promise.resolve()).then(()=>RESIM.clear());requestAnimationFrame(loop);
-/*TEST*/window.__k={kazan(){left=0},kapi,cikisi,girisi,yer,kam:()=>kam,durum:()=>({L,state,st,giriyor,mut,cikis,giris}),fare:()=>fare,FARE,REK,hak(v=0){kayip=v},reset,sayac:()=>[patlak,trenN],balon:()=>balon,tren:(ds=0)=>trens.flatMap(t=>Array.from({length:t.T.n},(_,i)=>rayda(t.T,t.s+ds-i*31))),komsu:()=>komsu,sayac2:()=>[kopN,komN],ok:()=>OKP,its:()=>items,duckies:()=>ducks,load,n:ROOMS.length,ROOMS,wakeSum:()=>wsum,update,draw,tgt:()=>tgt,go(a,b){tgt.x=a;tgt.y=b;started=true;$('tip').style.opacity=0;$('ad').classList.remove('on')},freeAt,puan,get s(){return{state,wake,sl,used,lvl,mass,items:items.length,left:left/reach,x:rob.x,y:rob.y,R:rob.R,prog:prog(),duck:ducks.map(d=>[d.x,d.y]),it:items.map(o=>[o.x,o.y,o.s]),g:null}},cells(){const o=[];for(let k=0;k<grid.length;k++)if(grid[k])o.push([(k%GC)*CS+4,Math.floor(k/GC)*CS+4]);return o}};
+/*TEST*/window.__k={kazan(){left=0},ekran:()=>[(rob.x-kam.x)*S*kam.z,(rob.y-kam.y)*S*kam.z],kapi,cikisi,girisi,yer,kam:()=>kam,durum:()=>({L,state,st,giriyor,mut,cikis,giris}),fare:()=>fare,FARE,REK,hak(v=0){kayip=v},reset,sayac:()=>[patlak,trenN],balon:()=>balon,tren:(ds=0)=>trens.flatMap(t=>Array.from({length:t.T.n},(_,i)=>rayda(t.T,t.s+ds-i*31))),komsu:()=>komsu,sayac2:()=>[kopN,komN],ok:()=>OKP,its:()=>items,duckies:()=>ducks,load,n:ROOMS.length,ROOMS,wakeSum:()=>wsum,update,draw,tgt:()=>tgt,go(a,b){tgt.x=a;tgt.y=b;started=true;$('tip').style.opacity=0;$('ad').classList.remove('on')},freeAt,puan,get s(){return{state,wake,sl,used,lvl,mass,items:items.length,left:left/reach,x:rob.x,y:rob.y,R:rob.R,prog:prog(),duck:ducks.map(d=>[d.x,d.y]),it:items.map(o=>[o.x,o.y,o.s]),g:null}},cells(){const o=[];for(let k=0;k<grid.length;k++)if(grid[k])o.push([(k%GC)*CS+4,Math.floor(k/GC)*CS+4]);return o}};
 }
 </script>
 </body>

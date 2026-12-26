@@ -17,3 +17,8 @@ The same 50 rooms joined into houses of ten: the camera follows the robot, unvis
 - `src/kesif.html`: this version's source, built into `docs/deneme/index.html` (`src/yazi.css` is the embedded Baloo 2 font, SIL OFL)
 - `test/kapilar.js`: drives through all 45 doors
 - `test/simge.js`: draws the icon and share image with the game's own art
+
+## Boosters and stars (trial)
+Play: https://aydatuna.github.io/dont-wake-the-cat-/guc/
+
+The exploration version plus two boosters (Ninni stops the nap clock for 5 s, Güçlü emiş widens the suction for 4 s), three-star scores and shorter naps in rooms 10, 20, 30, 40 and 50. Source: `src/guc.html`.

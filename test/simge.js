@@ -1,5 +1,5 @@
 // simge ve paylaşım görseli: oyunun kendi çizimiyle
-const {chromium}=require('playwright'),fs=require('fs');const Q=require('path').resolve(__dirname,'..')+'/docs/deneme/';
+const {chromium}=require('playwright'),fs=require('fs');const Q=require('path').resolve(__dirname,'..')+'/docs/';
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:3});p.on('pageerror',e=>console.log('ERR',e.message));
 const h=fs.readFileSync(Q+'index.html','utf8').replace('/*TEST*/',()=>`window.__ciz=(w,h,tur)=>{window.__stop=1;const eski=x;const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');x=g;time=.9;wake=0;rob.vx=rob.vy=0;x.lineCap='round';
  const cizR=(X,Y,k)=>{x.save();x.translate(X,Y);x.scale(k,k);x.translate(-rob.x,-rob.y);x.fillText=x.strokeText=()=>{};robot();delete x.fillText;delete x.strokeText;x.restore()};

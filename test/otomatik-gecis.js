@@ -1,6 +1,6 @@
 // 45 kapı: üç farklı yerden, robot kendisi gitsin; varınca saat beklesin, parmak yeniden tutsun
-const {chromium}=require('/opt/node22/lib/node_modules/playwright');
-(async()=>{const b=await chromium.launch();const out=[];const job=async R=>{const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+require('path').join(__dirname,'../docs/guc/index.html'));await p.waitForTimeout(200);
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const out=[];const job=async R=>{const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+require('path').join(__dirname,'../docs/index.html'));await p.waitForTimeout(200);
 for(const i of R)out.push([i,await p.evaluate(i=>{window.__stop=1;const k=window.__k,cv=document.getElementById('c');cv.setPointerCapture=()=>{};const res=[],ev=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:1,clientX:x,clientY:y}));
  for(const q of[0,.33,.66,.95]){k.hak();k.load(i);k.its().length=0;const A=k.ok(),a=A[Math.floor(A.length*q)];const P=k.rob();P.x=a[0];P.y=a[1];P.R=41;ev('pointerdown',200,500);ev('pointermove',201,500);k.go(a[0],a[1]);k.kazan();let n=0;const px=[];let en=0,ox=P.x,oy=P.y;for(;n<600&&!(k.durum().L===i+1&&!k.oto());n++){ev('pointermove',200+n%9,500);k.update(1/60);}
   const s=k.s;if(k.durum().L!==i+1){res.push([q,'gecemedi',s.x|0,s.y|0,!!k.oto()]);ev('pointerup',200,500);continue}
